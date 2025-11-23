@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import Base, engine
-from app.routers import auth, chat, stocks, summary, voice
+from app.routers import auth, chat, dashboard, stocks, summary, voice
 
 Base.metadata.create_all(bind=engine)
 
@@ -15,14 +15,16 @@ app = FastAPI(title=settings.app_name, version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.allowed_origins if settings.frontend_origin is None else [settings.frontend_origin],
+    allow_origins=["*"],  # Allow all origins in development
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 app.include_router(auth.router)
 app.include_router(voice.router)
+app.include_router(dashboard.router)
 app.include_router(stocks.router)
 app.include_router(summary.router)
 app.include_router(chat.router)

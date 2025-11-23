@@ -1,11 +1,61 @@
 import { motion } from 'framer-motion'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useAuth } from '../../contexts/AuthContext'
+import api from '../../services/api'
 
 const Transactions = () => {
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [transactions, setTransactions] = useState([])
+  const [loading, setLoading] = useState(true)
+  const { currentUser, idToken } = useAuth()
 
-  const transactions = [
+  useEffect(() => {
+    // Only fetch if user is authenticated and has a token
+    if (!currentUser || !idToken) {
+      console.log('User not authenticated, skipping transaction fetch')
+      setLoading(false)
+      return
+    }
+
+    const fetchTransactions = async () => {
+      try {
+        setLoading(true)
+        const response = await api.getTransactions(20)
+        // Transform API response to match component format
+        const transformed = response.transactions.map((tx, index) => ({
+          id: tx.id || index + 1,
+          type: tx.amount > 0 ? 'Payment Received' : 'Payment Sent',
+          amount: tx.amount || 0,
+          currency: tx.currency || 'USD',
+          status: tx.status || 'Completed',
+          date: tx.date || tx.created_at ? new Date(tx.date || tx.created_at * 1000).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          time: tx.time || new Date().toLocaleTimeString(),
+          source: tx.source || 'Unknown',
+          recipient: tx.recipient || tx.description || 'N/A',
+          category: tx.category || 'Other',
+          description: tx.description || 'Transaction',
+          reference: tx.reference || tx.id || `TX-${index + 1}`
+        }))
+        setTransactions(transformed)
+      } catch (error) {
+        console.error('Failed to fetch transactions:', error)
+        // Don't show error if user is not authenticated
+        if (error.message && (error.message.includes('Not authenticated') || error.message.includes('Authentication failed'))) {
+          setLoading(false)
+          return
+        }
+        // Fallback to empty array
+        setTransactions([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchTransactions()
+  }, [currentUser, idToken])
+
+  const mockTransactions = [
     {
       id: 1,
       type: 'Payment Received',
@@ -120,7 +170,10 @@ const Transactions = () => {
     }
   ]
 
-  const filteredTransactions = transactions.filter(t => {
+  // Use real transactions from API - no mock fallback
+  const displayTransactions = transactions.length > 0 ? transactions : []
+
+  const filteredTransactions = displayTransactions.filter(t => {
     const matchesFilter = filter === 'all' || 
       (filter === 'income' && t.amount > 0) ||
       (filter === 'expense' && t.amount < 0) ||
@@ -135,9 +188,9 @@ const Transactions = () => {
     return matchesFilter && matchesSearch
   })
 
-  const totalIncome = transactions.filter(t => t.amount > 0 && t.status === 'Completed').reduce((sum, t) => sum + t.amount, 0)
-  const totalExpense = Math.abs(transactions.filter(t => t.amount < 0 && t.status === 'Completed').reduce((sum, t) => sum + t.amount, 0))
-  const pendingAmount = transactions.filter(t => t.status === 'Pending').reduce((sum, t) => sum + Math.abs(t.amount), 0)
+  const totalIncome = displayTransactions.filter(t => t.amount > 0 && t.status === 'Completed').reduce((sum, t) => sum + t.amount, 0)
+  const totalExpense = Math.abs(displayTransactions.filter(t => t.amount < 0 && t.status === 'Completed').reduce((sum, t) => sum + t.amount, 0))
+  const pendingAmount = displayTransactions.filter(t => t.status === 'Pending').reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
   return (
     <div className="space-y-6">

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import ConversationHistory
 from app.services.llm_agent import LLMAgentService
+from app.services.rag_engine import RAGEngine
 from app.services.text_to_voice import TextToVoiceService
 from app.services.voice_to_text import VoiceToTextService
 from app.utils.security import get_current_user
@@ -19,7 +20,8 @@ router = APIRouter(prefix="/voice", tags=["Voice"])
 
 voice_to_text_service = VoiceToTextService()
 text_to_voice_service = TextToVoiceService()
-llm_service = LLMAgentService()
+rag_engine = RAGEngine()
+llm_service = LLMAgentService(rag_engine=rag_engine)
 
 
 @router.post("/upload")
@@ -35,7 +37,7 @@ async def upload_audio(
 
     audio_bytes = await file.read()
     transcript = await voice_to_text_service.transcribe(audio_bytes)
-    llm_output = await llm_service.generate(transcript["text"])
+    llm_output = await llm_service.generate(transcript["text"], user_id=current_user.id)
     speech_payload = await text_to_voice_service.synthesize(llm_output["message"])
 
     history = ConversationHistory(
@@ -43,7 +45,7 @@ async def upload_audio(
         channel="voice",
         user_input=transcript["text"],
         assistant_response=llm_output["message"],
-        metadata={"voice_response": speech_payload, "llm": llm_output},
+        meta_data={"voice_response": speech_payload, "llm": llm_output},
     )
     db.add(history)
     db.commit()

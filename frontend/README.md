@@ -1,62 +1,71 @@
-# Aura Frontend
+Aura – AI Voice Assistant for Financial Operations
 
-A dark-themed, highly animated single-page website for Aura - Voice Assistant for Financial Services.
+Context-Grounded | Secure | Enterprise-Ready
 
-## Tech Stack
+Aura is an AI-powered, context-aware voice assistant designed to simplify financial operations for enterprise teams. It enables secure, natural-language voice interactions to perform queries, detect anomalies, and execute authorized financial actions.
 
-- **React 18** - UI library
-- **Vite** - Build tool and dev server
-- **Tailwind CSS** - Styling
-- **Framer Motion** - Animations
+🚀 Core Features
 
-## Getting Started
+Secure Voice Authentication using biometric voice printing
 
-### Install Dependencies
+On-Device Speech-to-Text (STT) to keep raw audio private
 
-```bash
-npm install
-```
+Conversational Financial Queries (reports, forecasts, variance analysis)
 
-### Run Development Server
+Autonomous Financial Guardrails for anomaly & duplicate payment detection
 
-```bash
-npm run dev
-```
+Voice-Activated Financial Actions (role-restricted & multi-factor authenticated)
 
-The app will be available at `http://localhost:5173`
+Knowledge-Graph–Powered Context for accurate, auditable responses
 
-### Build for Production
+Multilingual & Accent-Adaptive VUI
 
-```bash
-npm run build
-```
+🏗️ System Architecture Overview
 
-### Preview Production Build
+Aura runs on a modular, secure, enterprise-grade pipeline:
 
-```bash
-npm run preview
-```
+Voice Interface (Frontend)
 
-## Features
+Browser/mobile/desktop VUI
 
-- Dark theme with gradient accents
-- Smooth scroll animations
-- Interactive hover effects
-- Responsive design
-- Flow-y, animated transitions
-- Single-page scroll layout
+Local STT (Whisper/wav2vec-lite)
 
-## Project Structure
+Voice biometric enrollment & verification
 
-```
-src/
-  ├── components/
-  │   ├── Navbar.jsx      # Navigation bar
-  │   ├── Hero.jsx        # Hero section
-  │   ├── Features.jsx    # Features section
-  │   └── CTA.jsx         # Call-to-action section
-  ├── App.jsx             # Main app component
-  ├── main.jsx            # Entry point
-  └── index.css           # Global styles
-```
+Backend Core Services
 
+Node.js microservices
+
+Authentication & role management
+
+Orchestration & pipeline routing
+
+AI Layer
+
+Gemini 2.5 Flash (RAG-enabled) for reasoning
+
+Neo4j Knowledge Graph for contextual grounding
+
+Audit Trail + Explainability Engine
+
+Integrations
+
+ERP (SAP, Oracle, NetSuite)
+
+BI (Snowflake, Tableau)
+
+Accounting tools (QuickBooks, Xero)
+
+Mock connectors for demo deployment
+
+🛡️ Security & Compliance
+
+Voice biometrics (anti-spoofing included)
+
+On-device audio handling (no raw audio leaves device)
+
+End-to-end encrypted communication (AES-256 + TLS 1.3)
+
+Role-based access control + dual authorization
+
+Continuous audit logs for SOX/GDPR/ISO compliance

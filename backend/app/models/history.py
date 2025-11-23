@@ -16,7 +16,7 @@ class ConversationHistory(Base):
     channel = Column(String(50), default="text")
     user_input = Column(Text, nullable=False)
     assistant_response = Column(Text, nullable=False)
-    metadata = Column(JSON, nullable=True)
+    meta_data = Column(JSON, nullable=True)  # Renamed from 'metadata' to avoid SQLAlchemy reserved word
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="history")

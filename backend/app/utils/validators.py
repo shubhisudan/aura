@@ -20,6 +20,27 @@ def validate_password_strength(password: str) -> None:
 
 
 def validate_audio_file(filename: str) -> None:
+    """Validate audio file format.
+    
+    Accepts common audio formats including:
+    - WAV (.wav)
+    - MP3 (.mp3)
+    - WebM (.webm) - browser recording format
+    - OGG (.ogg)
+    - M4A (.m4a)
+    - FLAC (.flac)
+    """
+    # Extract extension
+    ext = filename.lower().split('.')[-1] if '.' in filename else ''
+    
+    # Accepted audio extensions
+    accepted_extensions = ['wav', 'mp3', 'webm', 'ogg', 'm4a', 'flac', 'opus']
+    
+    # Try MIME type first
     mime, _ = mimetypes.guess_type(filename)
-    if mime is None or not mime.startswith("audio"):
-        raise ValidationError("Unsupported audio format. Please upload a valid audio file.")
+    
+    # Accept if MIME type indicates audio OR if extension is in our list
+    if (mime and mime.startswith("audio")) or ext in accepted_extensions or filename.startswith("voice."):
+        return
+    
+    raise ValidationError(f"Unsupported audio format '{ext}'. Accepted formats: {', '.join(accepted_extensions)}")

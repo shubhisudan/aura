@@ -1,5 +1,7 @@
 """Financial data endpoints."""
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
@@ -13,7 +15,7 @@ service = FinancialDataService()
 class PortfolioPosition(BaseModel):
     symbol: str
     allocation: float
-    sector: str | None = None
+    sector: Optional[str] = None
 
 
 class PortfolioRequest(BaseModel):

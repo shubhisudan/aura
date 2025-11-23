@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
 import Sidebar from '../components/dashboard/Sidebar'
 import DashboardContent from '../components/dashboard/DashboardContent'
 import RightSidebar from '../components/dashboard/RightSidebar'
@@ -13,6 +15,26 @@ import ChatAssistant from '../components/dashboard/ChatAssistant'
 
 function Dashboard() {
   const [activeView, setActiveView] = useState('dashboard')
+  const { currentUser, loading } = useAuth()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!loading && !currentUser) {
+      navigate('/')
+    }
+  }, [currentUser, loading, navigate])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-dark-bg flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    )
+  }
+
+  if (!currentUser) {
+    return null
+  }
 
   const renderContent = () => {
     switch (activeView) {

@@ -1,27 +1,87 @@
 import { motion } from 'framer-motion'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useAuth } from '../../contexts/AuthContext'
+import api from '../../services/api'
 
 const DashboardContent = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('This Week')
+  const [summary, setSummary] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const { currentUser, idToken } = useAuth()
 
-  // Mock chart data
-  const chartData = [
-    { day: 'Mon', amount: 200 },
-    { day: 'Tue', amount: 350 },
-    { day: 'Wed', amount: 280 },
-    { day: 'Thu', amount: 400 },
-    { day: 'Fri', amount: 320 },
-    { day: 'Sat', amount: 450 },
-    { day: 'Sun', amount: 380 },
-  ]
+  useEffect(() => {
+    // Only fetch if user is authenticated and has a token
+    if (!currentUser || !idToken) {
+      console.log('User not authenticated, skipping API calls')
+      setLoading(false)
+      return
+    }
 
-  const maxAmount = Math.max(...chartData.map(d => d.amount))
+    const fetchSummary = async () => {
+      try {
+        setLoading(true)
+        const data = await api.getFinancialSummary()
+        setSummary(data)
+      } catch (error) {
+        console.error('Failed to fetch summary:', error)
+        // Don't show error if user is not authenticated - they'll be redirected
+        if (error.message && (error.message.includes('Not authenticated') || error.message.includes('Authentication failed'))) {
+          return
+        }
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchSummary()
+  }, [currentUser, idToken])
 
-  const transactions = [
+  // Generate chart data from summary if available, otherwise empty
+  const chartData = summary && summary.transactions ? 
+    summary.transactions.slice(0, 7).map((tx, index) => ({
+      day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] || `Day ${index + 1}`,
+      amount: Math.abs(tx.amount || 0)
+    })) : []
+
+  const maxAmount = chartData.length > 0 ? Math.max(...chartData.map(d => d.amount), 1) : 1
+
+  const [transactions, setTransactions] = useState([
     { id: 1, invoice: 'INV/2024/001', date: '04 Jan 2024', recipient: 'Martin Smith', status: 'Paid', amount: '$2,100.00', avatar: '👨' },
     { id: 2, invoice: 'INV/2024/002', date: '03 Jan 2024', recipient: 'Sarah Johnson', status: 'Pending', amount: '$1,500.00', avatar: '👩' },
     { id: 3, invoice: 'INV/2024/003', date: '02 Jan 2024', recipient: 'David Lee', status: 'Paid', amount: '$3,200.00', avatar: '👨‍💼' },
-  ]
+  ])
+
+  useEffect(() => {
+    // Only fetch if user is authenticated and has a token
+    if (!currentUser || !idToken) {
+      console.log('User not authenticated, skipping transaction fetch')
+      return
+    }
+
+    const fetchTransactions = async () => {
+      try {
+        const response = await api.getTransactions(3)
+        if (response.transactions && response.transactions.length > 0) {
+          const transformed = response.transactions.slice(0, 3).map((tx, index) => ({
+            id: tx.id || index + 1,
+            invoice: tx.reference || `INV/2024/${String(index + 1).padStart(3, '0')}`,
+            date: tx.date ? new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('en-GB'),
+            recipient: tx.recipient || tx.description || 'Unknown',
+            status: tx.status === 'captured' || tx.status === 'Completed' ? 'Paid' : 'Pending',
+            amount: `$${Math.abs(tx.amount || 0).toLocaleString()}.00`,
+            avatar: '👤'
+          }))
+          setTransactions(transformed)
+        }
+      } catch (error) {
+        console.error('Failed to fetch transactions:', error)
+        // Don't show error if user is not authenticated
+        if (error.message && (error.message.includes('Not authenticated') || error.message.includes('Authentication failed'))) {
+          return
+        }
+      }
+    }
+    fetchTransactions()
+  }, [currentUser, idToken])
 
   return (
     <div className="space-y-6">
@@ -55,14 +115,18 @@ const DashboardContent = () => {
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-gray-400 text-sm mb-2">Your Total Balance</p>
-            <h2 className="text-4xl sm:text-5xl font-bold text-white mb-2">$42,400.90</h2>
-            <p className="text-gray-400 text-sm">January 11, 2024 • 09:20 PM</p>
+            <h2 className="text-4xl sm:text-5xl font-bold text-white mb-2">
+              {loading ? 'Loading...' : `$${((summary?.revenue || 0) - (summary?.expenses || 0)).toLocaleString()}`}
+            </h2>
+            <p className="text-gray-400 text-sm">{new Date().toLocaleDateString()} • {new Date().toLocaleTimeString()}</p>
           </div>
           <motion.div
             whileHover={{ scale: 1.05 }}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-500/20 border border-green-500/30"
           >
-            <span className="text-green-400 text-sm font-semibold">+2.41%</span>
+            <span className="text-green-400 text-sm font-semibold">
+              {summary ? `+${((summary.revenue - summary.expenses) / summary.expenses * 100).toFixed(2)}%` : '+0%'}
+            </span>
             <span className="text-green-400">↑</span>
           </motion.div>
         </div>

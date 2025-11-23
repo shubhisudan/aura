@@ -1,1 +1,1 @@
-from . import auth, voice, stocks, summary, chat
+from . import auth, chat, dashboard, stocks, summary, voice

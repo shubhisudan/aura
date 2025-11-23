@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useState, useEffect, useRef } from 'react'
+import api from '../../services/api'
 
 const VoiceAssistant = () => {
   const [isListening, setIsListening] = useState(false)
@@ -7,14 +8,18 @@ const VoiceAssistant = () => {
   const [conversation, setConversation] = useState([
     {
       type: 'assistant',
-      message: 'Hello! I\'m your financial voice assistant. I can help you with transactions, analytics, and data from Snowflake, Tableau, Oracle, and Razorpay. How can I assist you today?',
+      message: 'Hello! I\'m your financial voice assistant powered by Gemini AI. I can help you with transactions, analytics, and data from your connected systems. How can I assist you today?',
       timestamp: new Date().toLocaleTimeString()
     }
   ])
   const [currentQuery, setCurrentQuery] = useState('')
   const [typingMessage, setTypingMessage] = useState('')
   const [isTyping, setIsTyping] = useState(false)
+  const [audioChunks, setAudioChunks] = useState([])
   const conversationEndRef = useRef(null)
+  const mediaRecorderRef = useRef(null)
+  const streamRef = useRef(null)
+  const audioContextRef = useRef(null)
 
   const scrollToBottom = () => {
     conversationEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -144,24 +149,140 @@ const VoiceAssistant = () => {
     }, 1500)
   }
 
-  const toggleListening = () => {
-    if (isListening) {
+  const handleVoiceUpload = async (audioBlob) => {
+    try {
       setIsListening(false)
-    } else {
-      setIsListening(true)
-      // Auto-generate the October analysis query
-      setTimeout(() => {
-        handleOctoberAnalysis()
-        setIsListening(false)
-      }, 1500)
+      setIsThinking(true)
+      
+      // Add user message placeholder
+      setConversation(prev => [
+        ...prev,
+        { type: 'user', message: '[Voice recording...]', timestamp: new Date().toLocaleTimeString() }
+      ])
+
+      // Create FormData with proper filename
+      const formData = new FormData()
+      formData.append('file', audioBlob, 'voice.webm')
+      
+      // Upload audio to backend
+      const response = await api.uploadVoice(formData)
+      
+      setIsThinking(false)
+      
+      // Update user message with transcript
+      setConversation(prev => {
+        const updated = [...prev]
+        updated[updated.length - 1].message = response.transcript?.text || '[Voice recording processed]'
+        return updated
+      })
+
+      // Display AI response
+      const aiMessage = response.llm?.message || 'I received your voice message.'
+      typeMessage(aiMessage, () => {
+        setConversation(prev => [
+          ...prev,
+          {
+            type: 'assistant',
+            message: aiMessage,
+            timestamp: new Date().toLocaleTimeString(),
+            data: response.llm?.actions?.[0]?.result || null
+          }
+        ])
+      })
+    } catch (error) {
+      setIsListening(false)
+      setIsThinking(false)
+      console.error('Voice upload failed:', error)
+      setConversation(prev => [
+        ...prev,
+        {
+          type: 'assistant',
+          message: `Sorry, I encountered an error: ${error.message}. Please try again.`,
+          timestamp: new Date().toLocaleTimeString()
+        }
+      ])
     }
   }
 
-  const handleTextSubmit = (e) => {
+  const toggleListening = async () => {
+    if (isListening) {
+      setIsListening(false)
+      // Stop recording and process
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop()
+      }
+    } else {
+      try {
+        // Start recording
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        const mediaRecorder = new MediaRecorder(stream)
+        mediaRecorderRef.current = mediaRecorder
+        streamRef.current = stream
+        
+        const chunks = []
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) {
+            chunks.push(e.data)
+          }
+        }
+        
+        mediaRecorder.onstop = () => {
+          const audioBlob = new Blob(chunks, { type: 'audio/webm' })
+          handleVoiceUpload(audioBlob)
+          // Stop all tracks
+          if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => track.stop())
+          }
+        }
+        
+        setIsListening(true)
+        mediaRecorder.start()
+      } catch (error) {
+        console.error('Error accessing microphone:', error)
+        alert('Could not access microphone. Please check permissions.')
+      }
+    }
+  }
+
+  const handleTextSubmit = async (e) => {
     e.preventDefault()
     if (currentQuery.trim()) {
-      handleVoiceCommand(currentQuery)
-      setCurrentQuery('')
+      try {
+        setIsThinking(true)
+        setConversation(prev => [
+          ...prev,
+          { type: 'user', message: currentQuery, timestamp: new Date().toLocaleTimeString() }
+        ])
+
+        // Use chat API for text queries
+        const response = await api.sendChatMessage(currentQuery)
+        
+        setIsThinking(false)
+        typeMessage(response.message || 'I received your message.', () => {
+          setConversation(prev => [
+            ...prev,
+            {
+              type: 'assistant',
+              message: response.message || 'I received your message.',
+              timestamp: new Date().toLocaleTimeString(),
+              data: response.actions?.[0]?.result || null
+            }
+          ])
+        })
+        
+        setCurrentQuery('')
+      } catch (error) {
+        setIsThinking(false)
+        console.error('Chat message failed:', error)
+        setConversation(prev => [
+          ...prev,
+          {
+            type: 'assistant',
+            message: `Sorry, I encountered an error: ${error.message}. Please try again.`,
+            timestamp: new Date().toLocaleTimeString()
+          }
+        ])
+      }
     }
   }
 

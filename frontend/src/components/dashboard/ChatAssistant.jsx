@@ -1,16 +1,18 @@
 import { motion } from 'framer-motion'
 import { useState, useRef, useEffect } from 'react'
+import api from '../../services/api'
 
 const ChatAssistant = () => {
   const [messages, setMessages] = useState([
     {
       type: 'assistant',
-      text: 'Hi! I\'m your financial AI agent. I can help you analyze data, generate reports, create visualizations, and fetch information from Snowflake, Tableau, Oracle Financial Services, and Razorpay. What would you like to explore?',
+      text: 'Hi! I\'m your financial AI agent powered by Gemini AI. I can help you analyze data, generate reports, create visualizations, and fetch information from Snowflake, Tableau, Oracle Financial Services, and Razorpay. What would you like to explore?',
       timestamp: new Date().toLocaleTimeString(),
       data: null
     }
   ])
   const [inputText, setInputText] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
   const messagesEndRef = useRef(null)
 
   const scrollToBottom = () => {
@@ -21,123 +23,19 @@ const ChatAssistant = () => {
     scrollToBottom()
   }, [messages])
 
-  const generateResponse = (userMessage) => {
-    const lowerMessage = userMessage.toLowerCase()
-    let response = { text: '', data: null }
-
-    if (lowerMessage.includes('graph') || lowerMessage.includes('chart') || lowerMessage.includes('visualize')) {
-      response.text = 'I\'ve generated a comprehensive financial trends graph from multiple data sources.'
-      response.data = {
-        type: 'graph',
-        title: 'Financial Performance Trends',
-        data: [
-          { month: 'Jan', revenue: 95000, expenses: 42000, profit: 53000 },
-          { month: 'Feb', revenue: 105000, expenses: 44000, profit: 61000 },
-          { month: 'Mar', revenue: 112000, expenses: 46000, profit: 66000 },
-          { month: 'Apr', revenue: 118000, expenses: 48000, profit: 70000 },
-          { month: 'May', revenue: 122000, expenses: 47000, profit: 75000 },
-          { month: 'Jun', revenue: 125000, expenses: 45000, profit: 80000 }
-        ],
-        sources: ['Snowflake', 'Tableau', 'Oracle']
-      }
-    } else if (lowerMessage.includes('snowflake') || lowerMessage.includes('data warehouse')) {
-      response.text = 'Connected to Snowflake data warehouse. Here\'s your financial data summary.'
-      response.data = {
-        type: 'snowflake',
-        connection: 'Active',
-        database: 'FINANCIAL_DB',
-        schema: 'PRODUCTION',
-        tables: [
-          { name: 'transactions', records: 125000, lastUpdated: '2024-01-11 09:15 AM' },
-          { name: 'customers', records: 8500, lastUpdated: '2024-01-11 08:45 AM' },
-          { name: 'products', records: 320, lastUpdated: '2024-01-11 07:30 AM' },
-          { name: 'revenue', records: 45000, lastUpdated: '2024-01-11 09:00 AM' }
-        ],
-        totalRecords: 214820
-      }
-    } else if (lowerMessage.includes('tableau') || lowerMessage.includes('dashboard')) {
-      response.text = 'Accessing Tableau dashboards. Here are your available visualizations.'
-      response.data = {
-        type: 'tableau',
-        dashboards: [
-          { name: 'Revenue Analysis', views: 1250, lastUpdated: '2024-01-11 08:30 AM', status: 'Active' },
-          { name: 'Expense Trends', views: 890, lastUpdated: '2024-01-11 08:15 AM', status: 'Active' },
-          { name: 'Profit Margins', views: 650, lastUpdated: '2024-01-11 07:45 AM', status: 'Active' },
-          { name: 'Customer Insights', views: 1120, lastUpdated: '2024-01-11 09:00 AM', status: 'Active' }
-        ],
-        totalViews: 3910
-      }
-    } else if (lowerMessage.includes('oracle') || lowerMessage.includes('financial services')) {
-      response.text = 'Connected to Oracle Financial Services. Here\'s your enterprise financial data.'
-      response.data = {
-        type: 'oracle',
-        status: 'Connected',
-        modules: [
-          { name: 'General Ledger', transactions: 12500, status: 'Active' },
-          { name: 'Accounts Payable', transactions: 8500, status: 'Active' },
-          { name: 'Accounts Receivable', transactions: 10200, status: 'Active' },
-          { name: 'Cash Management', transactions: 5600, status: 'Active' }
-        ],
-        lastSync: '2024-01-11 09:00 AM'
-      }
-    } else if (lowerMessage.includes('razorpay') || lowerMessage.includes('payment')) {
-      response.text = 'Retrieving payment data from Razorpay. Here\'s your payment analytics.'
-      response.data = {
-        type: 'razorpay',
-        summary: {
-          totalPayments: 45,
-          successful: 44,
-          failed: 1,
-          totalAmount: 125000,
-          successRate: 97.8
-        },
-        recentPayments: [
-          { id: 'pay_001', amount: 5000, status: 'Success', date: '2024-01-10 3:45 PM', customer: 'Client A' },
-          { id: 'pay_002', amount: 3200, status: 'Success', date: '2024-01-10 2:30 PM', customer: 'Client B' },
-          { id: 'pay_003', amount: 8500, status: 'Success', date: '2024-01-10 1:15 PM', customer: 'Client C' }
-        ],
-        lastSync: '2024-01-11 08:00 AM'
-      }
-    } else if (lowerMessage.includes('report') || lowerMessage.includes('summary')) {
-      response.text = 'I\'ve generated a comprehensive financial report combining data from all sources.'
-      response.data = {
-        type: 'report',
-        period: 'January 2024',
-        revenue: { total: 125000, change: 5.9, source: 'Snowflake' },
-        expenses: { total: 45000, change: -6.25, source: 'Oracle' },
-        profit: { total: 80000, change: 14.3, source: 'Calculated' },
-        payments: { total: 45, amount: 125000, source: 'Razorpay' },
-        visualizations: { count: 4, source: 'Tableau' }
-      }
-    } else if (lowerMessage.includes('trend') || lowerMessage.includes('analysis')) {
-      response.text = 'Analyzing financial trends across all data sources. Here are the key insights.'
-      response.data = {
-        type: 'trends',
-        insights: [
-          { title: 'Revenue Growth', value: '+5.9%', trend: 'up', source: 'Snowflake' },
-          { title: 'Cost Reduction', value: '-6.25%', trend: 'down', source: 'Oracle' },
-          { title: 'Profit Margin', value: '+14.3%', trend: 'up', source: 'Calculated' },
-          { title: 'Payment Success', value: '97.8%', trend: 'stable', source: 'Razorpay' }
-        ],
-        chartData: [
-          { month: 'Jul', value: 95000 },
-          { month: 'Aug', value: 105000 },
-          { month: 'Sep', value: 112000 },
-          { month: 'Oct', value: 118000 },
-          { month: 'Nov', value: 122000 },
-          { month: 'Dec', value: 125000 }
-        ]
-      }
-    } else {
-      response.text = 'I can help you with:\n• Generate graphs and visualizations\n• Fetch data from Snowflake\n• Access Tableau dashboards\n• Query Oracle Financial Services\n• Analyze Razorpay payments\n• Create financial reports\n• Analyze trends\n\nWhat would you like to do?'
+  const generateResponse = async (userMessage) => {
+    // Call real API instead of hardcoded responses
+    const response = await api.sendChatMessage(userMessage)
+    
+    return {
+      text: response.message || 'I received your message.',
+      data: response.actions?.[0]?.result || null
     }
-
-    return response
   }
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault()
-    if (!inputText.trim()) return
+    if (!inputText.trim() || isLoading) return
 
     const userMessage = {
       type: 'user',
@@ -147,11 +45,13 @@ const ChatAssistant = () => {
     }
 
     setMessages(prev => [...prev, userMessage])
+    const currentInput = inputText
     setInputText('')
+    setIsLoading(true)
 
-    // Simulate AI thinking
-    setTimeout(() => {
-      const aiResponse = generateResponse(inputText)
+    try {
+      // Use real API instead of hardcoded responses
+      const aiResponse = await generateResponse(currentInput)
       const assistantMessage = {
         type: 'assistant',
         text: aiResponse.text,
@@ -159,7 +59,18 @@ const ChatAssistant = () => {
         data: aiResponse.data
       }
       setMessages(prev => [...prev, assistantMessage])
-    }, 1000)
+    } catch (error) {
+      console.error('Chat error:', error)
+      const errorMessage = {
+        type: 'assistant',
+        text: `Sorry, I encountered an error: ${error.message}. Please try again.`,
+        timestamp: new Date().toLocaleTimeString(),
+        data: null
+      }
+      setMessages(prev => [...prev, errorMessage])
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
